@@ -1,0 +1,96 @@
+
+import numpy as np
+from scipy.sparse import csr_matrix
+import matplotlib.pyplot as plt
+
+MU_FRICCION = 0.0350
+GAMMA_UNI = 0.0100
+ALPHA_VACIO = 0.9965
+ALPHA_ECOMP = 1.0 / 137.035999
+GAMMA_ROBIN = 1.5000
+BETA_POZO = 0.1700
+PHI_AUREO = (1.0 + np.sqrt(5.0)) / 2.0
+
+MU_UNIF = MU_FRICCION + ALPHA_ECOMP
+LAMBDA_LOG = float(np.log(1.0 / GAMMA_UNI))
+OMEGA_GARGANTA = ALPHA_VACIO - (LAMBDA_LOG * MU_UNIF)
+VENTANA_AUREA = 1.0 / (PHI_AUREO ** 2)
+XI_RUPTURA = float(OMEGA_GARGANTA + (BETA_POZO / 2.0) + (MU_FRICCION * 0.665))
+
+fidelidad_enz = np.linspace(0.05, 1.00, 160)
+orden_codigo = 100.0 / (1.0 + np.exp(-OMEGA_GARGANTA * 15.0 * (fidelidad_enz - VENTANA_AUREA)))
+umbral_codigo_t = float(fidelidad_enz.item(int(np.flatnonzero(orden_codigo > 50.0).item(0))))
+fidelidad_en_omega = float(np.interp(OMEGA_GARGANTA, fidelidad_enz, orden_codigo))
+
+tasa_fusion_ves = np.linspace(0.10, 1.15, 160)
+supervivencia_coop = 100.0 / (1.0 + np.exp(OMEGA_GARGANTA * 14.5 * (tasa_fusion_ves - XI_RUPTURA)))
+umbral_percolacion_par = float(tasa_fusion_ves.item(int(np.flatnonzero(supervivencia_coop < 50.0).item(0))))
+
+gradiente_pmf = np.linspace(0.05, 1.00, 150)
+eficiencia_atp_u4 = (1.0 - BETA_POZO) * 100.0 * (1.0 - np.exp(-OMEGA_GARGANTA * 5.5 * gradiente_pmf))
+efic_atp_opt = float(np.interp(OMEGA_GARGANTA, gradiente_pmf, eficiencia_atp_u4))
+
+genes_nucleo = np.linspace(50.0, 500.0, 180)
+cierre_autocat = 100.0 / (1.0 + np.exp(-OMEGA_GARGANTA * 0.045 * (genes_nucleo - (300.0 * OMEGA_GARGANTA))))
+genoma_min_luca = float(genes_nucleo.item(int(np.flatnonzero(cierre_autocat > 50.0).item(0))))
+
+print("=" * 78)
+print("   TRANSICIÓN BIÓTICA TEMPRANA Y CONSOLIDACIÓN DE LUCA (MODELO U4 - I-4.2)")
+print("=" * 78)
+print(f"1. EMERGENCIA DEL CÓDIGO GENÉTICO (RUPTURA SEMÁNTICA SHANNON-CAPUTO):")
+print(f"--> UMBRAL COLAPSO CÓDIGO (64->20)     : Calidad Enzimática = {umbral_codigo_t:.3f} (Ventana Áurea 1/φ² = {VENTANA_AUREA:.3f})")
+print(f"    Fidelidad Traduccional en Ω=0.8017  : {fidelidad_en_omega:.1f} %")
+print("-" * 78)
+print(f"2. SUPRESIÓN TOPOLÓGICA DE PARÁSITOS EN HIPERCICLOS COMPARTIMENTADOS:")
+print(f"--> LÍMITE PERCOLACIÓN PARÁSITOS (pc)   : Tasa Fusión = {umbral_percolacion_par:.3f} (Cota Fractura Ξ_rupt = {XI_RUPTURA:.4f})")
+print("-" * 78)
+print(f"3. TRANSDUCCIÓN MECANO-QUÍMICA ROTATORIA (F1Fo-ATPasa / TRINQUETE ONSAGER):")
+print(f"--> EFICIENCIA TERMODINÁMICA MÁXIMA (η) : {efic_atp_opt:.1f} % (Acotada por 1 - β_pozo = 83.0%)")
+print("-" * 78)
+print(f"4. CIERRE AUTOCATALÍTICO DE LUCA (UMBRAL DE VON NEUMANN-ROSEN):")
+print(f"--> LONGITUD GENÓMICA MÍNIMA CRÍTICA    : L_LUCA = {genoma_min_luca:.0f} genes esenciales")
+print("=" * 78)
+
+fig1 = plt.figure(figsize=(13.5, 4.9), dpi=300)
+
+ax1 = fig1.add_subplot(1, 2, 1)
+ax1.plot(fidelidad_enz, orden_codigo, '-', color='navy', lw=2.5, label='Orden Semántico Código Genético (64$\\to$20) [%]')
+ax1.axvline(VENTANA_AUREA, color='forestgreen', ls='--', lw=1.7, label=f'Transición 1er Orden ($1/\\phi^2 = {VENTANA_AUREA:.3f}$)')
+ax1.axvline(OMEGA_GARGANTA, color='darkorange', ls=':', lw=1.7, label=f'Fidelidad Traduccional ($\\Omega$ = {OMEGA_GARGANTA:.4f})')
+ax1.set_title('A. Ruptura de Simetría Semántica: Código Genético ($U_4$)')
+ax1.set_xlabel('Actividad Catalítica Proto-Ribosomal $\\mathcal{I}_P$ [u.a.]'); ax1.set_ylabel('Determinismo Asignación Codón-AA [%]')
+ax1.set_ylim(0, 108); ax1.legend(fontsize=7.2, loc='lower right'); ax1.grid(True, alpha=0.3)
+
+ax2 = fig1.add_subplot(1, 2, 2)
+ax2.plot(tasa_fusion_ves, supervivencia_coop, '-', color='purple', lw=2.5, label='Supervivencia Replicadores Cooperativos $\\rho_c$ [%]')
+ax2.axvline(umbral_percolacion_par, color='crimson', ls='--', lw=1.8, label=f'Umbral Percolación Parásitos ($p_c = {umbral_percolacion_par:.3f} \\approx \\Xi$)')
+ax2.axhline(50.0, color='gray', ls=':', lw=1.5, label='Frontera Selección Multinivel Compartimentada')
+ax2.set_title('B. Supresión Topológica de Parásitos en Hiperciclos ($U_4$)')
+ax2.set_xlabel('Tasa Normalizada de Fusión Inter-Vesicular'); ax2.set_ylabel('Estabilidad Hiperciclo Cooperativo [%]')
+ax2.set_ylim(0, 108); ax2.legend(fontsize=7.2, loc='lower left'); ax2.grid(True, alpha=0.3)
+
+plt.tight_layout()
+plt.savefig('fig1_codigo_genetico_parasitos_u4.png', dpi=300)
+plt.close(fig1)
+
+fig2 = plt.figure(figsize=(13.5, 4.9), dpi=300)
+
+ax2a = fig2.add_subplot(1, 2, 1)
+ax2a.plot(gradiente_pmf, eficiencia_atp_u4, '-', color='teal', lw=2.5, label=f'Eficiencia Rotatoria $F_1F_o$-ATPasa ($\\eta_{{max}} = {efic_atp_opt:.1f}\\%$)')
+ax2a.axhline((1.0 - BETA_POZO) * 100.0, color='crimson', ls=':', lw=1.7, label=f'Techo Termodinámico $U_4$ ($1 - \\beta_{{pozo}} = 83.0\\%$)')
+ax2a.axvline(OMEGA_GARGANTA, color='darkorange', ls='--', lw=1.7, label=f'Acoplamiento Fuerte ($\\Omega$ = {OMEGA_GARGANTA:.4f})')
+ax2a.set_title('A. Trinquete Rotatorio Onsager: $F_1F_o$-ATPasa ($U_4$)')
+ax2a.set_xlabel(r'Gradiente Electroquímico Transmembrana $\Delta\tilde{\mu}_{H^+}$ [u.a.]'); ax2a.set_ylabel(r'Eficiencia Mecano-Química $\eta_{ATP}$ [%]')
+ax2a.set_ylim(0, 100); ax2a.legend(fontsize=7.2, loc='lower right'); ax2a.grid(True, alpha=0.3)
+
+ax2b = fig2.add_subplot(1, 2, 2)
+ax2b.plot(genes_nucleo, cierre_autocat, '-', color='forestgreen', lw=2.5, label='Probabilidad Cierre Autocatalítico LUCA [%]')
+ax2b.axvline(genoma_min_luca, color='navy', ls='--', lw=1.8, label=f'Genoma Mínimo Crítico ($L_{{LUCA}} = {genoma_min_luca:.0f}$ genes)')
+ax2b.axhline(50.0, color='gray', ls=':', lw=1.5, label='Umbral Auto-Fabricación de von Neumann-Rosen')
+ax2b.set_title('B. Consolidación del Núcleo Metabólico-Genómico de LUCA')
+ax2b.set_xlabel('Número de Genes Esenciales en Circuito Cerrado $L_G$'); ax2b.set_ylabel('Estabilidad de Lyapunov del Circuito [%]')
+ax2b.set_ylim(0, 108); ax2b.legend(fontsize=7.2, loc='lower right'); ax2b.grid(True, alpha=0.3)
+
+plt.tight_layout()
+plt.savefig('fig2_atpasa_cierre_luca_u4.png', dpi=300)
+plt.close(fig2)
